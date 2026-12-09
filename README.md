@@ -1,5 +1,7 @@
 # Pipeline ETL Medallion con NYC Taxi
 
+[![DevSecOps](https://github.com/jorgemusin2005-droid/Pipeline-de-Datos-ETL/actions/workflows/devsecops.yml/badge.svg)](https://github.com/jorgemusin2005-droid/Pipeline-de-Datos-ETL/actions/workflows/devsecops.yml)
+
 Proyecto de Data Engineering preparado para portfolio que implementa un
 pipeline ETL completo sobre el dataset NYC TLC Yellow Taxi usando Apache Spark,
 Python, MySQL, Docker Compose y Jupyter.
@@ -89,9 +91,21 @@ la pagina oficial de NYC TLC Trip Record Data.
 
 Fuente oficial: https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page
 
+## Arquitectura
+
+```mermaid
+flowchart LR
+    A["NYC Taxi"] --> B["Bronze"]
+    B --> C["Spark / Silver"]
+    C --> D["Gold"]
+    D --> E["MySQL"]
+```
+
 ## Ejecucion Paso a Paso
 
 ### 1. Levantar MySQL y Jupyter/PySpark
+
+Copia `.env.example` a `.env` y genera valores distintos para las tres variables vacías.
 
 ```bash
 docker compose up -d --build
@@ -101,7 +115,7 @@ Servicios disponibles:
 
 - MySQL: `localhost:3307`
 - JupyterLab: `http://localhost:8888`
-- Token de Jupyter: `nyc-taxi-etl`
+- Token de Jupyter: usa el valor de `JUPYTER_TOKEN` de tu archivo `.env`.
 - Spark UI durante la ejecucion: `http://localhost:4040`
 
 ### 2. Instalar dependencias minimas para descargar datos en local
@@ -158,25 +172,21 @@ Accede a:
 http://localhost:8888
 ```
 
-Usa el token:
-
-```text
-nyc-taxi-etl
-```
+Usa el valor de `JUPYTER_TOKEN` de tu `.env`.
 
 Crea `notebooks/01_data_analysis.ipynb` usando la plantilla de analisis del
 proyecto.
 
 ## Conexion a MySQL
 
-Credenciales por defecto para desarrollo local:
+Parámetros de desarrollo local:
 
 ```text
 Host: localhost
 Port: 3307
 Database: nyc_taxi_dw
 User: etl_user
-Password: etl_password
+Password: valor de MYSQL_PASSWORD configurado en .env
 ```
 
 Dentro de Docker, el host de MySQL es `mysql` y el puerto interno sigue siendo
@@ -248,3 +258,7 @@ docker compose build pyspark-jupyter
 El dataset de NYC TLC puede evolucionar con el tiempo. La capa de
 transformacion maneja varias columnas opcionales de forma defensiva, pero los
 cambios de esquema deben revisarse cuando se cambie de mes o de anio.
+
+## Security Considerations
+
+MySQL, Jupyter y Spark publican exclusivamente en loopback. JDBC requiere TLS y admite `MYSQL_TLS_MODE=VERIFY_IDENTITY` con un almacén de confianza configurado. Evita reutilizar credenciales entregadas con versiones antiguas. La carga actual usa append y requiere una estrategia de staging o deduplicación antes de programar reintentos.

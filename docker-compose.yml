@@ -6,10 +6,10 @@ services:
     environment:
       MYSQL_DATABASE: nyc_taxi_dw
       MYSQL_USER: etl_user
-      MYSQL_PASSWORD: etl_password
-      MYSQL_ROOT_PASSWORD: root_password
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
     ports:
-      - "3307:3306"
+      - "127.0.0.1:3307:3306"
     volumes:
       - mysql_data:/var/lib/mysql
       - ./sql/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
@@ -17,7 +17,7 @@ services:
       test:
         [
           "CMD-SHELL",
-          "mysqladmin ping -h localhost -u root -p$${MYSQL_ROOT_PASSWORD} --silent"
+          "mysqladmin ping -h 127.0.0.1 --silent"
         ]
       interval: 10s
       timeout: 5s
@@ -37,20 +37,21 @@ services:
         condition: service_healthy
     environment:
       JUPYTER_ENABLE_LAB: "yes"
-      JUPYTER_TOKEN: "nyc-taxi-etl"
+      JUPYTER_TOKEN: ${JUPYTER_TOKEN:?Set JUPYTER_TOKEN in .env}
+      MYSQL_TLS_MODE: ${MYSQL_TLS_MODE:-REQUIRED}
       MYSQL_HOST: mysql
       MYSQL_PORT: "3306"
       MYSQL_DATABASE: nyc_taxi_dw
       MYSQL_USER: etl_user
-      MYSQL_PASSWORD: etl_password
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
       SPARK_DRIVER_MEMORY: 2g
       SPARK_EXECUTOR_MEMORY: 2g
       PYSPARK_SUBMIT_ARGS: >-
         --packages com.mysql:mysql-connector-j:8.4.0
         pyspark-shell
     ports:
-      - "8888:8888"
-      - "4040:4040"
+      - "127.0.0.1:8888:8888"
+      - "127.0.0.1:4040:4040"
     volumes:
       - ./data:/home/jovyan/work/data
       - ./notebooks:/home/jovyan/work/notebooks
