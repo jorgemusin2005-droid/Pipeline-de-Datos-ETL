@@ -30,18 +30,20 @@ MYSQL_HOST = os.getenv("MYSQL_HOST", "localhost")
 MYSQL_PORT = int(os.getenv("MYSQL_PORT", "3307"))
 MYSQL_DATABASE = os.getenv("MYSQL_DATABASE", "nyc_taxi_dw")
 MYSQL_USER = os.getenv("MYSQL_USER", "etl_user")
-MYSQL_PASSWORD = os.getenv("MYSQL_PASSWORD", "etl_password")
+MYSQL_PASSWORD = os.getenv("MYSQL_PASSWORD")
 MYSQL_DRIVER = "com.mysql.cj.jdbc.Driver"
+MYSQL_TLS_MODE = os.getenv("MYSQL_TLS_MODE", "REQUIRED")
+if MYSQL_TLS_MODE not in {"REQUIRED", "VERIFY_CA", "VERIFY_IDENTITY"}:
+    raise ValueError("MYSQL_TLS_MODE must require encrypted transport")
 MYSQL_JDBC_URL = (
     f"jdbc:mysql://{MYSQL_HOST}:{MYSQL_PORT}/{MYSQL_DATABASE}"
-    "?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+    f"?sslMode={MYSQL_TLS_MODE}&serverTimezone=UTC"
 )
 
-MYSQL_CONNECTION_PROPERTIES = {
-    "user": MYSQL_USER,
-    "password": MYSQL_PASSWORD,
-    "driver": MYSQL_DRIVER,
-}
+def mysql_connection_properties() -> dict[str, str]:
+    if not MYSQL_PASSWORD or not MYSQL_PASSWORD.strip():
+        raise ValueError("MYSQL_PASSWORD must be configured")
+    return {"user": MYSQL_USER, "password": MYSQL_PASSWORD, "driver": MYSQL_DRIVER}
 
 SPARK_APP_NAME = os.getenv("SPARK_APP_NAME", "nyc-taxi-medallion-etl")
 SPARK_DRIVER_MEMORY = os.getenv("SPARK_DRIVER_MEMORY", "2g")

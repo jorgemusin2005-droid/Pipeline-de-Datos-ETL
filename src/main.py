@@ -11,10 +11,10 @@ from pyspark.sql import DataFrame
 from src.config.settings import (
     BRONZE_DIR,
     GOLD_DIR,
-    MYSQL_CONNECTION_PROPERTIES,
     MYSQL_JDBC_URL,
     SILVER_TRIPS_PATH,
     TAXI_ZONES_DIR,
+    mysql_connection_properties,
 )
 from src.etl.transform import (
     bronze_to_silver,
@@ -49,10 +49,15 @@ MYSQL_WRITE_ORDER = (
 
 def main() -> int:
     """Run the full Bronze -> Silver -> Gold -> MySQL pipeline."""
-    spark = create_spark_session()
+    try:
+        mysql_connection_properties()
+        _validate_input_paths(BRONZE_DIR, TAXI_ZONES_DIR)
+        spark = create_spark_session()
+    except Exception:
+        logger.exception("ETL initialization failed")
+        return 1
 
     try:
-        _validate_input_paths(BRONZE_DIR, TAXI_ZONES_DIR)
 
         logger.info("Reading bronze trips from %s", BRONZE_DIR)
         raw_trips = read_bronze_trips(spark, BRONZE_DIR)
@@ -99,7 +104,7 @@ def write_dataframe_to_mysql(dataframe: DataFrame, table_name: str) -> None:
             .jdbc(
                 url=MYSQL_JDBC_URL,
                 table=table_name,
-                properties=MYSQL_CONNECTION_PROPERTIES,
+                properties=mysql_connection_properties(),
             )
         )
         logger.info("Loaded table %s", table_name)
@@ -125,4 +130,3 @@ def _validate_non_empty_dir(path: Path, pattern: str) -> None:
 
 if __name__ == "__main__":
     sys.exit(main())
-
